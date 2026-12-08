@@ -8,9 +8,9 @@ object Root {
 
     private fun sh(cmd: String, timeoutSec: Long = 5): ByteArray? {
         return try {
-            val p = ProcessBuilder("su", "-c", cmd)
-                .redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            val p = ProcessBuilder("su", "-c", cmd).start()
             p.outputStream.close()
+            Thread { try { p.errorStream.copyTo(java.io.OutputStream.nullOutputStream()) } catch (_: Exception) {} }.also { it.isDaemon = true }.start()
             val bos = ByteArrayOutputStream()
             val t = Thread { try { p.inputStream.copyTo(bos) } catch (_: Exception) {} }
             t.isDaemon = true; t.start(); t.join(timeoutSec * 1000)
